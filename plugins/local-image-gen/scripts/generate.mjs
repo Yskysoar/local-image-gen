@@ -301,6 +301,7 @@ async function main() {
   if (!config.apiKey) throw new Error("No API key is configured. Run --set-key-stdin first.");
   const result = flags.edit ? await edit(config, flags) : await generate(config, flags);
   console.log(`Saved image: ${result.path}`);
+  console.log(`Markdown image: ![Generated image](${result.path.replaceAll("\\", "/")})`);
   console.log(`Size: ${result.size}`);
 }
 
