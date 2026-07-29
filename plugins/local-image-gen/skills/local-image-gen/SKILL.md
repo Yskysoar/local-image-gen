@@ -1,0 +1,52 @@
+---
+name: "local-image-gen"
+description: "Generate or edit images through a user-configured OpenAI Images API-compatible service. Use when the user requests image creation, image editing, or image variations through their own provider."
+---
+
+# Local Image Gen
+
+Use this plugin when the user asks to create or edit an image through their configured image provider. It uses only the API base URL, model, and API key stored on the local machine.
+
+## Setup
+
+The user must configure the plugin locally before its first request. Do not ask them to paste an API key into chat.
+
+```powershell
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-api-base "https://provider.example/v1"
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-image-model "your-image-model"
+```
+
+Enter the key locally without putting it on the command line:
+
+```powershell
+$secureKey = Read-Host "API key" -AsSecureString
+$pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+try {
+  $plainKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+  $plainKey | & node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-key-stdin
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
+}
+```
+
+## Use
+
+Generate one image:
+
+```powershell
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --prompt "A concise visual description" --aspect 16:9
+```
+
+Edit one or more source images:
+
+```powershell
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --edit --image "C:\path\input.png" --prompt "Describe the requested edit" --aspect 1:1
+```
+
+Use `--size WIDTHxHEIGHT` when the provider supports a specific size. Images default to `~/Pictures/local-image-gen`; change the persistent location with `--set-output-dir`, or use `--output-dir` for one request.
+
+## Constraints
+
+- The provider must support `POST <API_BASE>/images/generations` and, for editing, `POST <API_BASE>/images/edits`.
+- The API key is stored only in `~/.codex/local-image-gen-config.json` and is not printed by `--get-config`.
+- Some providers use `image` instead of `image[]` for edit uploads. Configure the compatible multipart field with `--set-edit-image-field image` when needed.

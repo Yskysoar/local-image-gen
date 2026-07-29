@@ -1,0 +1,20 @@
+{
+  "name": "local-image-gen-plugins",
+  "interface": {
+    "displayName": "Local Image Gen Plugins"
+  },
+  "plugins": [
+    {
+      "name": "local-image-gen",
+      "source": {
+        "source": "local",
+        "path": "./plugins/local-image-gen"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

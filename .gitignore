@@ -1,0 +1,20 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+.codex/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Generated artifacts and diagnostics
+output/
+generated/
+tmp/
+*.log
+
+# Node.js dependencies and operating-system files
+node_modules/
+.DS_Store
+Thumbs.db

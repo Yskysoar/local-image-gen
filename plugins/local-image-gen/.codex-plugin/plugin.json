@@ -1,0 +1,18 @@
+{
+  "name": "local-image-gen",
+  "version": "0.1.0",
+  "description": "A configurable local OpenAI Images API-compatible Codex plugin.",
+  "author": {
+    "name": "Local developer"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Local Image Gen",
+    "shortDescription": "Generate and edit images through a user-configured Images API.",
+    "longDescription": "Uses a locally configured OpenAI Images API-compatible endpoint, model, and API key for image generation and editing.",
+    "developerName": "Local developer",
+    "category": "Productivity",
+    "capabilities": ["Write"],
+    "defaultPrompt": "Use Local Image Gen to create an image."
+  }
+}
