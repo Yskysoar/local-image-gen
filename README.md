@@ -1,6 +1,8 @@
 # Local Image Gen
 
-一个可配置的 Codex 图像生成基础插件项目。它不绑定任何供应商：你自行提供 OpenAI Images API 兼容的基础地址、模型和 API Key。
+一个可配置的 Codex 图像生成基础插件项目。它不绑定任何供应商：你自行提供 OpenAI Images API 兼容的基础地址、模型和 API Key。默认模型配置为高质量 `gpt-image-2.6-sunburst`，快速预览使用 `gpt-image-2.6-flare`。
+
+当前插件版本为 `0.2.0`。本版本增加了质量模型与快速预览模型的独立配置。
 
 ## 项目结构
 
@@ -79,7 +81,8 @@ codex plugin list
 
 ```powershell
 node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-api-base "https://gateway.example/v1"
-node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-image-model "your-image-model"
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-quality-model "gpt-image-2.6-sunburst"
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-preview-model "gpt-image-2.6-flare"
 ```
 
 `<API_BASE>` 应写到版本前缀，例如 `https://gateway.example/v1`，不要写成 `.../images/generations`。插件会自行请求：
@@ -87,7 +90,7 @@ node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-image-model "your-image-model"
 - `<API_BASE>/images/generations`
 - `<API_BASE>/images/edits`
 
-更换 API 地址或模型只会修改本机配置，不会修改项目代码。
+更换 API 地址或模型只会修改本机配置，不会修改项目代码。模型档位可通过 `--model-profile quality|preview` 选择，也可以用 `--preview` 快速预览。
 
 ## 本机配置
 
@@ -95,7 +98,8 @@ node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-image-model "your-image-model"
 
 ```powershell
 node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-api-base "https://provider.example/v1"
-node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-image-model "your-image-model"
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-quality-model "gpt-image-2.6-sunburst"
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-preview-model "gpt-image-2.6-flare"
 ```
 
 安全输入 API Key：
@@ -117,6 +121,8 @@ node "<PLUGIN_ROOT>\scripts\generate.mjs" --get-config
 ```powershell
 node "<PLUGIN_ROOT>\scripts\generate.mjs" --prompt "A mountain lake at sunrise" --aspect 16:9
 node "<PLUGIN_ROOT>\scripts\generate.mjs" --prompt "A minimal app icon" --size 1024x1024 --quality high
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --prompt "A quick composition preview" --aspect 16:9 --preview
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --prompt "A final high-detail illustration" --aspect 16:9 --model-profile quality
 node "<PLUGIN_ROOT>\scripts\generate.mjs" --edit --image "C:\path\input.png" --prompt "Replace the background with a bright studio" --aspect 1:1
 ```
 

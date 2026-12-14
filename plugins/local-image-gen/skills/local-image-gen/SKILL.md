@@ -5,7 +5,7 @@ description: "Generate or edit images through a user-configured OpenAI Images AP
 
 # Local Image Gen
 
-Use this plugin when the user asks to create or edit an image through their configured image provider. It uses only the API base URL, model, and API key stored on the local machine.
+Use this plugin when the user asks to create or edit an image through their configured image provider. It uses only the API base URL, model, and API key stored on the local machine. The default quality model is `gpt-image-2.6-sunburst`; the fast preview model is `gpt-image-2.6-flare`.
 
 ## Mandatory conversation display
 
@@ -22,7 +22,8 @@ The user must configure the plugin locally before its first request. Do not ask 
 
 ```powershell
 node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-api-base "https://provider.example/v1"
-node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-image-model "your-image-model"
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-quality-model "gpt-image-2.6-sunburst"
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --set-preview-model "gpt-image-2.6-flare"
 ```
 
 Enter the key locally without putting it on the command line:
@@ -44,6 +45,7 @@ Generate one image:
 
 ```powershell
 node "<PLUGIN_ROOT>\scripts\generate.mjs" --prompt "A concise visual description" --aspect 16:9
+node "<PLUGIN_ROOT>\scripts\generate.mjs" --prompt "A quick visual preview" --aspect 16:9 --preview
 ```
 
 Edit one or more source images:

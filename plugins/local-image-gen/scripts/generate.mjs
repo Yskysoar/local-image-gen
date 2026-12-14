@@ -5,7 +5,9 @@ import { basename, extname, join } from "node:path";
 import { homedir } from "node:os";
 
 const CONFIG_PATH = join(homedir(), ".codex", "local-image-gen-config.json");
-const DEFAULT_MODEL = "gpt-image-1";
+const DEFAULT_QUALITY_MODEL = "gpt-image-2.6-sunburst";
+const DEFAULT_PREVIEW_MODEL = "gpt-image-2.6-flare";
+const DEFAULT_MODEL = DEFAULT_QUALITY_MODEL;
 const DEFAULT_OUTPUT_DIR = join(homedir(), "Pictures", "local-image-gen");
 const DEFAULT_EDIT_IMAGE_FIELD = "image[]";
 const REQUEST_TIMEOUT_MS = 180_000;
@@ -23,7 +25,7 @@ function usesAllowedTransport(url) {
 }
 
 function showUsage() {
-  console.log(`Local Image Gen\n\nCONFIGURATION\n  --set-api-base <https://host/v1>\n  --set-image-model <model>\n  --set-output-dir <directory>\n  --set-edit-image-field <image[]|image>\n  --set-key-stdin\n  --get-config\n\nGENERATE\n  --prompt <text> [--size WxH | --aspect 1:1|16:9|9:16] [--quality <value>] [--output-dir <directory>]\n\nEDIT\n  --edit --image <path> [--image <path> ...] --prompt <text> [--size WxH | --aspect 1:1|16:9|9:16] [--output-dir <directory>]\n\nThe API key is read only from standard input and is never printed.`);
+  console.log(`Local Image Gen\n\nCONFIGURATION\n  --set-api-base <https://host/v1>\n  --set-image-model <model>                 legacy alias for --set-quality-model\n  --set-quality-model <model>                high-quality model, default gpt-image-2.6-sunburst\n  --set-preview-model <model>                fast preview model, default gpt-image-2.6-flare\n  --set-output-dir <directory>\n  --set-edit-image-field <image[]|image>\n  --set-key-stdin\n  --get-config\n\nGENERATE\n  --prompt <text> [--size WxH | --aspect 1:1|16:9|9:16] [--quality <value>] [--model-profile quality|preview] [--preview|--no-preview] [--output-dir <directory>]\n\nEDIT\n  --edit --image <path> [--image <path> ...] --prompt <text> [--size WxH | --aspect 1:1|16:9|9:16] [--output-dir <directory>]\n\nThe API key is read only from standard input and is never printed.`);
 }
 
 function parseArgs(argv) {
@@ -41,6 +43,11 @@ function parseArgs(argv) {
     else if (value === "--size") flags.size = argv[++index];
     else if (value === "--aspect") flags.aspect = argv[++index];
     else if (value === "--quality") flags.quality = argv[++index];
+    else if (value === "--model-profile") flags.modelProfile = argv[++index];
+    else if (value === "--preview") flags.modelProfile = "preview";
+    else if (value === "--no-preview") flags.modelProfile = "quality";
+    else if (value === "--set-quality-model") flags.setQualityModel = argv[++index];
+    else if (value === "--set-preview-model") flags.setPreviewModel = argv[++index];
     else if (value === "--output-dir") flags.outputDir = argv[++index];
     else if (value === "--edit") flags.edit = true;
     else if (value === "--image") flags.images.push(argv[++index]);
@@ -75,6 +82,8 @@ function loadConfig() {
   const defaults = {
     apiBaseUrl: null,
     imageModel: DEFAULT_MODEL,
+    qualityModel: DEFAULT_QUALITY_MODEL,
+    previewModel: DEFAULT_PREVIEW_MODEL,
     apiKey: "",
     outputDir: DEFAULT_OUTPUT_DIR,
     editImageField: DEFAULT_EDIT_IMAGE_FIELD,
@@ -86,7 +95,9 @@ function loadConfig() {
       ...defaults,
       ...stored,
       apiBaseUrl: normalizeApiBaseUrl(stored.apiBaseUrl),
-      imageModel: String(stored.imageModel || DEFAULT_MODEL).trim() || DEFAULT_MODEL,
+      imageModel: String(stored.imageModel || stored.qualityModel || DEFAULT_QUALITY_MODEL).trim() || DEFAULT_QUALITY_MODEL,
+      qualityModel: String(stored.qualityModel || stored.imageModel || DEFAULT_QUALITY_MODEL).trim() || DEFAULT_QUALITY_MODEL,
+      previewModel: String(stored.previewModel || DEFAULT_PREVIEW_MODEL).trim() || DEFAULT_PREVIEW_MODEL,
       outputDir: normalizeOutputDir(stored.outputDir) || DEFAULT_OUTPUT_DIR,
       editImageField: normalizeEditImageField(stored.editImageField) || DEFAULT_EDIT_IMAGE_FIELD,
       apiKey: String(stored.apiKey || "").trim(),
@@ -212,9 +223,16 @@ function outputPath(directory) {
   return join(directory, `image_${stamp}_${suffix}.png`);
 }
 
+function resolveModel(config, profile) {
+  const selected = String(profile || "quality").trim().toLowerCase();
+  if (selected !== "quality" && selected !== "preview") throw new Error("--model-profile must be quality or preview.");
+  return selected === "preview" ? config.previewModel : config.qualityModel;
+}
+
 async function generate(config, flags) {
   const size = resolveSize(flags);
-  const body = { model: config.imageModel, prompt: flags.prompt, size, n: 1 };
+  const profile = flags.modelProfile || "quality";
+  const body = { model: resolveModel(config, profile), prompt: flags.prompt, size, n: 1 };
   if (flags.quality) body.quality = flags.quality;
   const response = await requestWithTimeout(imageEndpoint(config, "generations"), {
     method: "POST",
@@ -233,7 +251,7 @@ async function edit(config, flags) {
   const size = resolveSize(flags);
   if (flags.images.length === 0) throw new Error("--edit requires at least one --image path.");
   const form = new FormData();
-  form.append("model", config.imageModel);
+  form.append("model", resolveModel(config, flags.modelProfile || "quality"));
   form.append("prompt", flags.prompt);
   form.append("size", size);
   form.append("n", "1");
@@ -265,11 +283,18 @@ async function main() {
     console.log(`API base saved: ${apiBaseUrl}`);
     return;
   }
-  if (flags.setImageModel !== undefined) {
-    const imageModel = String(flags.setImageModel || "").trim();
-    if (!imageModel) throw new Error("--set-image-model requires a value.");
-    saveConfig({ ...config, imageModel });
-    console.log(`Image model saved: ${imageModel}`);
+  if (flags.setImageModel !== undefined || flags.setQualityModel !== undefined) {
+    const imageModel = String(flags.setQualityModel || flags.setImageModel || "").trim();
+    if (!imageModel) throw new Error("--set-quality-model requires a value.");
+    saveConfig({ ...config, imageModel, qualityModel: imageModel });
+    console.log(`Quality model saved: ${imageModel}`);
+    return;
+  }
+  if (flags.setPreviewModel !== undefined) {
+    const previewModel = String(flags.setPreviewModel || "").trim();
+    if (!previewModel) throw new Error("--set-preview-model requires a value.");
+    saveConfig({ ...config, previewModel });
+    console.log(`Preview model saved: ${previewModel}`);
     return;
   }
   if (flags.setOutputDir !== undefined) {
@@ -294,7 +319,7 @@ async function main() {
     return;
   }
   if (flags.getConfig) {
-    console.log(JSON.stringify({ apiBaseUrl: config.apiBaseUrl, imageModel: config.imageModel, outputDir: config.outputDir, editImageField: config.editImageField, apiKey: maskKey(config.apiKey) }, null, 2));
+    console.log(JSON.stringify({ apiBaseUrl: config.apiBaseUrl, imageModel: config.imageModel, qualityModel: config.qualityModel, previewModel: config.previewModel, outputDir: config.outputDir, editImageField: config.editImageField, apiKey: maskKey(config.apiKey) }, null, 2));
     return;
   }
   if (!flags.prompt) throw new Error("--prompt is required.");

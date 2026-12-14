@@ -1,6 +1,6 @@
 {
   "name": "local-image-gen",
-  "version": "0.1.0+codex.20260729210757",
+  "version": "0.2.0",
   "description": "A configurable local OpenAI Images API-compatible Codex plugin.",
   "author": {
     "name": "Local developer"
